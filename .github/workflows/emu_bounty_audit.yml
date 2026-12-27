@@ -1,0 +1,49 @@
+name: Emulator Bounty Audit (Fork Only)
+on:
+  push:
+    branches:
+      - rdna4-cdna4-emu-audit
+  workflow_dispatch:
+
+env:
+  CACHE_VERSION: '22'
+  PYTHONPATH: ${{ github.workspace }}
+  CHECK_OOB: 1
+  PYTHONFAULTHANDLER: 1
+
+jobs:
+  emu_audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: amd-gfx1201-rdna4
+            dev: "MOCKKFD+AMD::gfx1201"
+          - name: amdllvm-gfx1201-rdna4
+            dev: "MOCKKFD+AMD:LLVM:gfx1201"
+          - name: amd-gfx950-cdna4
+            dev: "MOCKKFD+AMD::gfx950"
+    name: Audit (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DEV: ${{ matrix.dev }}
+      SKIP_SLOW_TEST: 1
+      PARALLEL: 0
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+      - name: Setup Environment
+        uses: ./.github/actions/setup-tinygrad
+        with:
+          key: ${{ matrix.name }}-minimal
+          deps: testing_unit
+          amd: 'true'
+          llvm: 'true'
+      - name: Sanity Check
+        run: |
+          python3 -c "from tinygrad import Device; assert Device.DEFAULT in ['AMD'], Device.DEFAULT"
+          DEBUG=2 FORWARD_ONLY=1 python3 test/test_tiny.py TestTiny.test_plus
+      - name: Run Full Runtime + Device AMD Suite
+        run: |
+          python -m pytest -n=auto test/test_tiny.py test/runtime test/device/amd --tb=short -q --durations=15

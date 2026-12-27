@@ -99,7 +99,8 @@ def split_graph(src:UOp, device=None) -> UOp:
   st = src.substitute(dict(zip(src_ranges, rngs)), extra_pm=pm_gate_ranges).stage(*rngs, arg=StageOpts(src.device or device))
   return st.index(*src_ranges)
 
-def buffer_limit(d:str|tuple[str, ...]|None) -> int: return MAX_KERNEL_BUFFERS.value or {'WEBGPU':8}.get(str(to_tuple(d)[0]).split(":")[0], 0)
+def buffer_limit(d:str|tuple[str, ...]|None) -> int:
+  return MAX_KERNEL_BUFFERS.value or {'WEBGPU':8, 'DSP':15}.get(str(to_tuple(d)[0]).split(":")[0], 0)
 
 def count_srcs(ctx, op, src):
   buffers, reduce = [], False

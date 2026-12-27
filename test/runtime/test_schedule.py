@@ -189,8 +189,9 @@ class TestLimitBufs(unittest.TestCase):
   def test_limit_bufs_sum(self):
     with Context(MAX_KERNEL_BUFFERS=8):
       check_schedule(sum(Tensor.empty(4) for _ in range(16)), 3)  # at most seven inputs per kernel: three kernels sum sixteen buffers
-    linear, _ = sum(Tensor.empty(4, device="WEBGPU:1") for _ in range(16)).linear_with_externs()  # WEBGPU:1 has the same 8 buffer cap as WEBGPU
-    self.assertLessEqual(max(len(call.src)-1 for call in linear.src if call.src[0].op is Ops.SINK), 8)
+    for device, limit in (("WEBGPU:1", 8), ("DSP", 15)):  # WEBGPU:1 has the same 8 buffer cap as WEBGPU
+      linear, _ = sum(Tensor.empty(4, device=device) for _ in range(16)).linear_with_externs()
+      self.assertLessEqual(max(len(call.src)-1 for call in linear.src if call.src[0].op is Ops.SINK), limit)
 
   def test_limit_bufs_mixed_device(self):
     # the cap follows each kernel's device

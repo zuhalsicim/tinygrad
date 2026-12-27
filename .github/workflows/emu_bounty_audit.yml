@@ -23,6 +23,8 @@ jobs:
             dev: "MOCKKFD+AMD:LLVM:gfx1201"
           - name: amd-gfx950-cdna4
             dev: "MOCKKFD+AMD::gfx950"
+          - name: amdllvm-gfx950-cdna4
+            dev: "MOCKKFD+AMD:LLVM:gfx950"
     name: Audit (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -46,4 +48,4 @@ jobs:
           DEBUG=2 FORWARD_ONLY=1 python3 test/test_tiny.py TestTiny.test_plus
       - name: Run Full Runtime + Device AMD Suite
         run: |
-          python -m pytest -n=auto test/test_tiny.py test/runtime test/device/amd --tb=short -q --durations=15
+          python -m pytest -n=auto test/test_tiny.py test/runtime test/device/amd test/amd/test_emu_memory.py --tb=short -q --durations=15
